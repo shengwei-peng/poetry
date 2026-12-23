@@ -1032,6 +1032,50 @@ build-backend = "setuptools.build_meta"
     assert existing_section in pyproject_file.read_text(encoding="utf-8")
 
 
+def test_init_existing_project_table_with_dynamic_version(
+    tester: CommandTester, source_dir: Path
+) -> None:
+    pyproject_file = source_dir / "pyproject.toml"
+    existing_section = """[project]
+name = "foo"
+dynamic = ["version"]
+dependencies = ["requests>=2"]
+
+[project.scripts]
+foo = "foo:main"
+"""
+    pyproject_file.write_text(existing_section, encoding="utf-8")
+
+    exit_code = tester.execute(
+        '--author "A <a@example.com>" --python ">=3.11"',
+        interactive=False,
+    )
+
+    assert exit_code == 1
+    assert "project" in tester.io.fetch_error()
+    assert pyproject_file.read_text(encoding="utf-8") == existing_section
+
+
+def test_init_existing_dependency_groups_table(
+    tester: CommandTester, source_dir: Path, repo: DummyRepository
+) -> None:
+    repo.add_package(get_package("pytest", "8.0.0"))
+    pyproject_file = source_dir / "pyproject.toml"
+    existing_section = """[dependency-groups]
+dev = ["pytest>=8"]
+"""
+    pyproject_file.write_text(existing_section, encoding="utf-8")
+
+    exit_code = tester.execute(
+        '--author "A <a@example.com>" --python ">=3.11" --dev-dependency "pytest>=8"',
+        interactive=False,
+    )
+
+    assert exit_code == 1
+    assert "dependency-groups" in tester.io.fetch_error()
+    assert pyproject_file.read_text(encoding="utf-8") == existing_section
+
+
 @pytest.mark.parametrize(
     "name",
     [
