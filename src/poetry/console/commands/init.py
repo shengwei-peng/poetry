@@ -258,6 +258,12 @@ The <c1>init</c1> command creates a basic <comment>pyproject.toml</> file in the
                 for tool_name, tool_config in value.items():
                     pyproject.data.install(("tool", tool_name), tool_config)
             else:
+                if section in pyproject.data:
+                    self.line_error(
+                        f"<error>A pyproject.toml file with a defined {section}"
+                        " already exists.</error>"
+                    )
+                    return 1
                 pyproject.data[section] = value
 
         if is_interactive:
